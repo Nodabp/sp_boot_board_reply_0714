@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout/basic.html}">
+<head>
+    <meta charset="UTF-8">
+    <title>read</title>
+</head>
+
+<body>
+<div layout:fragment="content">
+    <div class="container py-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-light fw-bold">
+                📄🤣🤣🤣🤣💀 Read
+            </div>
+            <div class="card-body">
+                <h5 class="card-title mb-4">Board Info</h5>
+
+                <!-- Writer / RegDate / ModDate -->
+                <div class="card-body col-sm-5 d-flex">
+                    <div class="col-5">Writer : [[${dto.writer}]]</div>
+                    <div class="col-5">regDate : [[${#strings.substring(dto.regDate,0,10)}]]</div>
+                    <div class="col-5">modDate : [[${#strings.substring(dto.modDate,0,10)}]]</div>
+                </div>
+
+                <!-- Title -->
+                <div class="mb-3 row">
+                    <label class="col-sm-2 col-form-label text-end">Title</label>
+                    <div class="col-sm-10">
+                        <input type="text" name="title" class="form-control" th:value="${dto.title}" readonly>
+                    </div>
+                </div>
+
+                <!-- Content -->
+                <div class="mb-3 row">
+                    <label class="col-sm-2 col-form-label text-end">Content</label>
+                    <div class="col-sm-10">
+                        <textarea class="form-control" rows="5" name="content" readonly>[[${dto.content}]]</textarea>
+                    </div>
+                </div>
+
+
+                <div class="row mb-3 d-flex justify-content-between">
+                    <!-- Action Buttons -->
+                    <div class="mt-4 text-end">
+                        <a th:href="|@{/board/modify}${pageRequestDTO.link}&bno=${dto.bno}|"
+                           class="btn btn-primary me-2">Modify</a>
+                        <a th:href="|@{/board/list}?${pageRequestDTO.link}|" class="btn btn-outline-secondary">List</a>
+                    </div>
+                </div>
+            </div>
+
+            <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+            <script src="/js/reply.js"></script>
+
+            <!--            &lt;!&ndash; Comment Section Placeholder &ndash;&gt;-->
+            <!--            <div class="card mt-4 shadow-sm">-->
+            <!--                <div class="card-header bg-light fw-bold">-->
+            <!--                    💬 Comments-->
+            <!--                </div>-->
+            <!--                <div class="card-body">-->
+            <!--                    &lt;!&ndash; 댓글 목록 및 입력 폼이 여기에 추가될 예정 &ndash;&gt;-->
+            <!--                    <p class="text-muted">댓글 기능은 추후 여기에 추가됩니다.</p>-->
+            <!--                </div>-->
+            <!--            </div>-->
+            <div class="card mt-4 shadow-sm">
+                <h6>여기</h6>
+                <div class="row mt-3">
+                    <div class="col-md-12">
+                        <div class="my-4">
+                            <!-- 댓글 작성 버튼 -->
+                            <button class="btn btn-info addReplyBtn">ADD REPLY</button>
+                        </div>
+                        <!-- 댓글 목록 -->
+                        <ul class="list-group replyList">
+
+                        </ul>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col">
+                            <!-- 댓글 목록 페이징 -->
+                            <ul class="pagination replyPaging">
+
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- register modal -->
+                <div class="modal registerModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Register Reply</h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="input-group mb-3">
+                                    <span class="input-group-text">Reply Text</span>
+                                    <input type="text" class="form-control replyText">
+                                </div>
+                                <div class="input-group mb-3">
+                                    <span class="input-group-text">Reply Writer</span>
+                                    <input type="text" class="form-control replyWriter">
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-primary registerBtn">Register</button>
+                                <button type="button" class="btn btn-outline-dark closeRegisterBtn">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- register modal -->
+
+                <!-- modify modal -->
+                <div class="modal modifyModal" tabindex="-1">
+                    <div class="modal-dialog">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title replyHeader"></h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal">
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="input-group mb-3">
+                                    <span class="input-group-text">Reply Text</span>
+                                    <input type="text" class="form-control modifyText">
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-info modifyBtn">Modify</button>
+                                <button type="button" class="btn btn-danger removeBtn">Remove</button>
+                                <button type="button" class="btn btn-outline-dark closeModifyBtn">Close</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- // modify modal -->
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script layout:fragment="script" th:inline="javascript">
+
+    /* bno 가져오기 */
+    const bno = [[${dto.bno}]];
+
+    /* 전역 페이지 변수 지정 */
+
+    let pageNo = 1;
+    const size = 10;
+
+
+    /***************************************************************************/
+
+    /** 1. 목록 **/
+
+    /* 0) 가져올 데이터 선언*/
+
+    const replyList = document.querySelector('.replyList'); // 댓글 목록 DOM
+    const replyPaging = document.querySelector('.replyPaging'); // 페이지 목록 DOM
+
+    /* 1) list로 가져오는 함수 */
+    function printReplies(page, size, goLast) {
+        getList(bno, page, size, goLast)
+            .then(data => {
+                console.log(data);
+                printList(data.dtoList)
+                printPages(data);
+
+                if (goLast) {
+                    pageNo = data.end;
+                }else{
+                    pageNo = page
+                }
+
+
+            })
+            .catch(e => {
+                console.error(e);
+            });
+    }
+
+    // printReplies(1, 10); // 바로 선언해서 출력하기.
+    printReplies(1, 10, true) // 마지막 댓글 페이지
+
+    // 페이징 클릭~
+    replyPaging.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const target = e.target;
+        if (!target || target.tagName !== 'A') return;
+
+        const page = target.getAttribute('data-page'); // target 의 속성의 값을 가져오기
+        if (!page) return;
+
+        printReplies(page, 10);
+    })
+
+
+    /* 2) 댓글 목록을 출력하는 함수 */
+    function printList(dtoList) {
+        console.log("printList().dtoList :", dtoList);
+
+        let str = ""; // dtoList의 값을 문자열로 변환해서 str에 집어넣을 것.
+
+        if (dtoList && dtoList.length > 0) {
+            for (const dto of dtoList) {
+                str += `<li class="list-group-item d-flex replyItem">
+                        <span class="col-2">${dto.rno}</span>
+                        <span class="col-6" data-rno="${dto.rno}">${dto.replyText}</span>
+                         <span class="col-2">${dto.replyWriter}</span>
+                          <span class="col-2">${dto.regDate}</span>
+                        </li>`
+            }
+            replyList.innerHTML = str;
+        }
+    }
+
+    /* 3) 페이지 목록을 출력하는 함수*/
+    function printPages(data) {
+        let str = "";
+
+        if (data.prev) {
+            str += `<li class="page-item"><a class="page-link" data-page="${data.start - 1}">Prev</a></li>`
+        }
+
+        for (let i = data.start; i <= data.end; i++) {
+            str += `<li class="page-item ${data.page === i ? "active" : ""}"><a class="page-link" data-page="${i}">${i}</a></li>`
+        }
+
+        if (data.next) {
+            str += `<li class="page-item"><a class="page-link" data-page="${data.end + 1}">Next</a></li>`
+        }
+        replyPaging.innerHTML = str;
+    }
+
+    /***************************************************************************/
+
+    /** 2. 등록 **/
+
+    /* 0) 등록 모달 관련 버튼 등 가져오기 */
+
+    const registerModal = new bootstrap.Modal(document.querySelector('.registerModal')); // 모달창 wrap
+    const replyText = document.querySelector('.replyText'); // text 부분
+    const replyWriter = document.querySelector('.replyWriter'); // 작성자 부분
+    const registerBtn = document.querySelector('.registerBtn'); // 등록버튼
+    const closeRegisterBtn = document.querySelector('.closeRegisterBtn'); // 닫는버튼
+
+
+    /* 1) 모달창 관련 세팅 */
+
+    // ADD REPLY 버튼 클릭
+    document.querySelector('.addReplyBtn').addEventListener('click', () => {
+        registerModal.show();
+
+    })
+
+    // 모달 닫기
+    closeRegisterBtn.addEventListener('click', () => {
+        registerModal.hide();
+    })
+
+    // 모달 -> 등록 버튼 클릭시.
+    registerBtn.addEventListener('click', () => {
+        const obj = {
+            bno,
+            replyText: replyText.value,
+            replyWriter: replyWriter.value
+        }
+        addReply(obj).then(result => {
+            alert("등록한 댓글 번호 : " + result.data.rno);
+            registerModal.hide();
+            replyWriter.value = "";
+            replyText.value = "";
+            printReplies(1, size, true); // 댓글 목록 갱신
+        }).catch(err => {
+            console.error(err)
+        })
+    })
+
+
+    /***************************************************************************/
+
+    /** 3. 수정 및 삭제 **/
+
+    /* 0) 수정 모달 관련 버튼 등 가져오기 */
+
+    const modifyModal = new bootstrap.Modal(document.querySelector('.modifyModal'));
+    const modifyText = document.querySelector('.modifyText');
+
+    const modifyBtn = document.querySelector('.modifyBtn');
+    const removeBtn = document.querySelector('.removeBtn');
+    const closeModifyBtn = document.querySelector('.closeModifyBtn');
+
+    const replyHeader = document.querySelector('.replyHeader');
+    const replyItem = document.querySelectorAll('.replyItem');
+    const replyRno = document.querySelectorAll('.replyRno');
+
+    // 댓글 내용 클릭시에 수정 모달 띄우기
+
+    replyList.addEventListener('click', e => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        // span 태그가 아니면... 리턴
+        const target = e.target;
+        if (!target || target.tagName !== 'SPAN') return;
+
+        // data-rno 없으면 리턴
+        const rno = target.getAttribute('data-rno');
+        if (!rno) return;
+
+        getReply(rno).then(result => {
+            console.log(result)
+            replyHeader.innerHTML = rno; // 수정 모달 헤더에 rno 전달
+            modifyText.value = result.replyText; // 수정 모달 텍스트 에 텍스트 전달.
+            modifyModal.show();
+        }).catch(err => {
+            console.error(err)
+        })
+    })
+
+
+    // 수정 모달창 클로즈 버튼 클릭시 동작
+
+    closeModifyBtn.addEventListener('click', () => {
+        modifyModal.hide();
+    })
+
+    // 수정 모달창 수정 버튼 클릭시 동작.
+
+    modifyBtn.addEventListener('click', () => {
+
+        const rno = Number(replyHeader.innerText);
+
+        const obj = {
+            rno: rno,
+            replyText: modifyText.value,
+        }
+
+        modifyReply(obj).then(result => {
+            alert("댓글 수정 완료")
+
+            // window.location.reload();
+
+            modifyText.value = "";
+            replyWriter.value = "";
+
+            printReplies(1, size, true)
+
+            modifyModal.hide();
+        }).catch(err => {
+            console.error(err)
+        })
+    })
+
+    // 수정 모달창의 삭제 버튼 클릭 시 작동
+    removeBtn.addEventListener('click', () => {
+        const rno = Number(replyHeader.innerText);
+
+        removeReply(rno).then(result => {
+                alert("댓글이 삭제 되었사옵니다")
+
+                modifyText.value = "";
+                replyWriter.value = "";
+
+                modifyModal.hide();
+
+                printReplies(1, size, true)
+            }
+        ).catch(err => {
+            alert("삭제 실패 !!!")
+
+            console.error(err)
+        })
+    })
+
+    /***************************************************************************/
+
+
+</script>
+</body>
+</html>
